@@ -10,7 +10,7 @@ import {
 } from "@nestjs/common";
 import { AnyFilesInterceptor, FileInterceptor } from "@nestjs/platform-express";
 import { diskStorage } from "multer";
-import { extname } from "path";
+import { descriptiveFilename } from "./upload-filename";
 import { UploadsService } from "./uploads.service";
 
 @Controller("global-media")
@@ -42,10 +42,7 @@ export class UploadsController {
       storage: diskStorage({
         destination: process.env.UPLOADS_PATH || "/var/www/v-dental-backend/uploads",
         filename: (req, file, cb) => {
-          const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
-          const ext = extname(file.originalname);
-          const fieldName = file.fieldname || "file";
-          cb(null, `${fieldName}-${uniqueSuffix}${ext}`);
+          cb(null, descriptiveFilename(file.originalname));
         },
       }),
     }),

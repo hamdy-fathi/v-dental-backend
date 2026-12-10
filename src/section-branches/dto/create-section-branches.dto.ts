@@ -21,6 +21,12 @@ export class BranchDto {
   @IsString()
   @MaxLength(300)
   address: string;
+
+  // Branch photos (upload paths); shown on the branch page.
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  images?: string[];
 }
 
 export class SectionBranchesContentDto {

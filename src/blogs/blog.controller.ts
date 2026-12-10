@@ -55,7 +55,7 @@ export class BlogController
   @Post("/store")
   @Roles("CEO", "TECH_SUPPORT", "STORE_MANAGER", "SUPER_ADMIN", "CONTENT_MANAGER", "SYSTEM_ADMIN")
   public create(@Body() createDto: BlogDto, @Req() req: Request) {
-    return this.service.create(
+    return this.service.createBlog(
       {
         order: createDto.order,
         isFeatured: createDto.isFeatured,

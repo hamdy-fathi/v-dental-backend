@@ -2,14 +2,18 @@ import { Type } from "class-transformer";
 import {
   IsArray,
   IsBoolean,
+  IsIn,
   IsNumber,
   IsOptional,
   IsString,
   IsUrl,
   MaxLength,
+  ValidateIf,
   ValidateNested,
 } from "class-validator";
 import { User } from "src/users/user.entity";
+
+export const DOCTOR_BRANCHES = ["new-cairo", "nasr-city"];
 
 export class DoctorDto {
   @IsString()
@@ -23,16 +27,23 @@ export class DoctorDto {
   @IsString()
   small_image: string;
 
-  @IsString()
+  // Optional: leave empty when the doctor has no profile (the site then hides the icon).
+  @ValidateIf((doctor: DoctorDto) => Boolean(doctor.facebook?.trim()))
   @IsUrl()
-  facebook: string;
+  facebook?: string;
 
-  @IsString()
+  @ValidateIf((doctor: DoctorDto) => Boolean(doctor.instagram?.trim()))
   @IsUrl()
-  instagram: string;
+  instagram?: string;
 
   @IsString()
   image_main: string;
+
+  // Branches this doctor works at; the website lists the doctor on those branch pages.
+  @IsOptional()
+  @IsArray()
+  @IsIn(DOCTOR_BRANCHES, { each: true })
+  branches?: string[];
 }
 
 export class SectionDoctorsContentDto {

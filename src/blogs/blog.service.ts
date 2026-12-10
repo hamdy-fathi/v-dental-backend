@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import * as moment from "moment";
 import { Category } from "src/categories/category.entity";
@@ -6,7 +6,8 @@ import { LanguageService } from "src/language/language.service";
 import { BaseService } from "src/shared/base/base";
 import { APIFeaturesService } from "src/shared/filters/filter.service";
 import { ICrudService } from "src/shared/interfaces/crud-service.interface";
-import { Repository, SelectQueryBuilder } from "typeorm";
+import { Not, Repository, SelectQueryBuilder } from "typeorm";
+import { extractInlineImagesFromContent, normalizeBlogSlug } from "./blog-content.util";
 import { Blog } from "./blog.entity";
 import { BlogDto, BlogFilterDto } from "./dtos/create.dto";
 import { PatchBlogDto } from "./dtos/patch.dto";
@@ -41,15 +42,52 @@ export class BlogsService
     queryBuilder.addSelect(["categories.id", "categories.content"]);
   }
 
+  /** Normalizes the slug and rejects it if empty or already used by another blog. */
+  private async resolveSlug(rawSlug: string, currentBlogId?: number): Promise<string> {
+    const slug = normalizeBlogSlug(rawSlug);
+    if (!slug) {
+      throw new BadRequestException("slug must contain letters or numbers");
+    }
+    const taken = await this.repository.findOne({
+      where: currentBlogId ? { slug, id: Not(currentBlogId) } : { slug },
+      select: { id: true },
+    });
+    if (taken) {
+      throw new BadRequestException(`slug "${slug}" is already used by another blog`);
+    }
+    return slug;
+  }
+
+  async createBlog(
+    createDto: BlogDto,
+    selectOptions?: Record<string, boolean>,
+    relationOptions?: Record<string, any>,
+  ): Promise<Blog> {
+    return this.create(
+      {
+        ...createDto,
+        slug: await this.resolveSlug(createDto.slug),
+        content: await extractInlineImagesFromContent(createDto.content),
+      },
+      selectOptions,
+      relationOptions,
+    );
+  }
+
   async updateBlog(
     updateDto: PatchBlogDto & { blog: Blog },
     selectOptions?: Record<string, boolean>,
     relationOptions?: Record<string, any>,
   ): Promise<Blog> {
     const blog = updateDto.blog;
+    // Slug edits used to be dropped here, so typos couldn't be fixed from the admin.
+    const slug = updateDto.slug?.trim()
+      ? await this.resolveSlug(updateDto.slug, blog.id)
+      : blog.slug;
 
     Object.assign(blog, {
-      content: updateDto.content,
+      slug,
+      content: await extractInlineImagesFromContent(updateDto.content),
       featuredImages: updateDto.featuredImages,
       thumb: updateDto.thumb,
       mediaType: updateDto.mediaType,
@@ -86,13 +124,16 @@ export class BlogsService
     return queryBuilder;
   }
 
-  async getBlogBySlugWithRelated(slug: string) {
+  async getBlogBySlugWithRelated(rawSlug: string) {
+    const slug = rawSlug.trim();
     const blog = await this.repository.findOne({
       where: { slug },
       relations: ["categories", "createdBy"],
       select: {
         id: true,
+        slug: true,
         createdAt: true,
+        updatedAt: true,
         content: true,
         featuredImages: true,
         thumb: true,
@@ -119,17 +160,20 @@ export class BlogsService
     }
 
     const categoryIds = blog.categories.map(category => category.id);
-    const relatedBlogs = await this.repository
-      .createQueryBuilder("blog")
-      .leftJoin("blog.categories", "categories")
-      .addSelect(["categories.id", "categories.content"])
-      .leftJoin("blog.createdBy", "createdBy")
-      .addSelect(["createdBy.id", "createdBy.firstName", "createdBy.lastName"])
-      .where("blog.id != :currentBlogId", { currentBlogId: blog.id })
-      .andWhere("blog.isPublished = :isPublished", { isPublished: true })
-      .andWhere("categories.id IN (:...categoryIds)", { categoryIds })
-      .take(2)
-      .getMany();
+    // "IN ()" is invalid SQL, so a blog without categories has no related blogs.
+    const relatedBlogs = !categoryIds.length
+      ? []
+      : await this.repository
+          .createQueryBuilder("blog")
+          .leftJoin("blog.categories", "categories")
+          .addSelect(["categories.id", "categories.content"])
+          .leftJoin("blog.createdBy", "createdBy")
+          .addSelect(["createdBy.id", "createdBy.firstName", "createdBy.lastName"])
+          .where("blog.id != :currentBlogId", { currentBlogId: blog.id })
+          .andWhere("blog.isPublished = :isPublished", { isPublished: true })
+          .andWhere("categories.id IN (:...categoryIds)", { categoryIds })
+          .take(2)
+          .getMany();
 
     return {
       data: {
@@ -139,9 +183,9 @@ export class BlogsService
     };
   }
 
-  async incrementViews(slug: string) {
+  async incrementViews(rawSlug: string) {
     const blog = await this.repository.findOne({
-      where: { slug },
+      where: { slug: rawSlug.trim() },
       select: {
         id: true,
         views: true,
