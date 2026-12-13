@@ -4,6 +4,7 @@ import { SectionBranchesService } from "../section-branches/section-branches.ser
 import { SectionDoctorsService } from "../section-doctors/section-doctors.service";
 import { SectionFiveService } from "../section-five/section-five.service";
 import { SectionFourService } from "../section-four/section-four.service";
+import { SectionGalleryService } from "../section-gallery/section-gallery.service";
 import { SectionOneService } from "../section-one/section-one.service";
 import { SectionReviewsService } from "../section-reviews/section-reviews.service";
 import { SectionThreeService } from "../section-three/section-three.service";
@@ -21,6 +22,7 @@ export class UnifiedDataService {
     private readonly sectionReviewsService: SectionReviewsService,
     private readonly sectionBranchesService: SectionBranchesService,
     private readonly sectionDoctorsService: SectionDoctorsService,
+    private readonly sectionGalleryService: SectionGalleryService,
   ) {}
 
   async getAllSectionsData() {
@@ -36,6 +38,7 @@ export class UnifiedDataService {
         sectionReviews,
         sectionBranches,
         sectionDoctors,
+        sectionGallery,
       ] = await Promise.all([
         this.getGeneralSettings(),
         this.sectionOneService.getActiveSectionOne(),
@@ -46,6 +49,7 @@ export class UnifiedDataService {
         this.sectionReviewsService.getActiveSectionReviews(),
         this.sectionBranchesService.getActiveSectionBranches(),
         this.sectionDoctorsService.getActiveSectionDoctors(),
+        this.sectionGalleryService.getActiveSectionGallery(),
       ]);
 
       return {
@@ -58,6 +62,8 @@ export class UnifiedDataService {
         section_reviews: sectionReviews,
         section_branches: sectionBranches,
         section_doctors: sectionDoctors,
+        // Null until the gallery is first saved; is_active false when hidden.
+        section_gallery: sectionGallery,
       };
     } catch (err) {
       throw new Error(`Error fetching unified data: ${err.message}`);
