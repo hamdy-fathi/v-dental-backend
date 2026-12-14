@@ -7,10 +7,29 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  Matches,
   MaxLength,
   ValidateNested,
 } from "class-validator";
-import { GALLERY_AREAS, GALLERY_BRANCHES } from "../section-gallery.entity";
+import { GALLERY_BRANCHES, MAX_GALLERY_CATEGORIES } from "../section-gallery.entity";
+
+const CATEGORY_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
+
+export class GalleryCategoryDto {
+  @IsString()
+  @Matches(CATEGORY_ID)
+  id: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  name_en?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  name_ar?: string | null;
+}
 
 export class GalleryPhotoDto {
   @IsString()
@@ -27,8 +46,10 @@ export class GalleryPhotoDto {
   @MaxLength(120)
   caption_ar?: string | null;
 
+  // The category id. Ids not in the saved categories are dropped when saving.
   @IsOptional()
-  @IsIn(GALLERY_AREAS)
+  @IsString()
+  @MaxLength(40)
   area?: string | null;
 
   @IsOptional()
@@ -61,6 +82,14 @@ export class UpdateSectionGalleryDto {
   @ValidateNested({ each: true })
   @Type(() => GalleryContentDto)
   content: GalleryContentDto[];
+
+  // Optional so an older admin page that doesn't send categories leaves them as they are.
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_GALLERY_CATEGORIES)
+  @ValidateNested({ each: true })
+  @Type(() => GalleryCategoryDto)
+  categories?: GalleryCategoryDto[];
 
   @IsArray()
   @ArrayMaxSize(60)

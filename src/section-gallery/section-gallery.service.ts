@@ -2,7 +2,13 @@ import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { UpdateSectionGalleryDto } from "./dto/update-section-gallery.dto";
-import { GalleryContent, GalleryPhoto, SectionGallery } from "./section-gallery.entity";
+import {
+  DEFAULT_GALLERY_CATEGORIES,
+  GalleryCategory,
+  GalleryContent,
+  GalleryPhoto,
+  SectionGallery,
+} from "./section-gallery.entity";
 
 @Injectable()
 export class SectionGalleryService {
@@ -23,6 +29,7 @@ export class SectionGalleryService {
     return {
       is_active: gallery?.is_active ?? true,
       content: gallery?.content ?? [],
+      categories: gallery?.categories ?? DEFAULT_GALLERY_CATEGORIES,
       photos: gallery?.photos ?? [],
     };
   }
@@ -34,14 +41,16 @@ export class SectionGalleryService {
   async getActiveSectionGallery(): Promise<{
     is_active: boolean;
     content: GalleryContent[];
+    categories: GalleryCategory[];
     photos: GalleryPhoto[];
   } | null> {
     const gallery = await this.get();
     if (!gallery) return null;
-    if (!gallery.is_active) return { is_active: false, content: [], photos: [] };
+    if (!gallery.is_active) return { is_active: false, content: [], categories: [], photos: [] };
     return {
       is_active: true,
       content: gallery.content ?? [],
+      categories: gallery.categories ?? DEFAULT_GALLERY_CATEGORIES,
       photos: (gallery.photos ?? []).filter(photo => photo?.image),
     };
   }
@@ -56,19 +65,41 @@ export class SectionGalleryService {
       title: text(item.title),
       subtitle: text(item.subtitle),
     }));
+    // Categories without a name in either language are dropped, and repeated ids keep the first.
+    const categories: GalleryCategory[] | null =
+      dto.categories === undefined
+        ? (existing?.categories ?? null)
+        : dto.categories
+            .map(category => ({
+              id: category.id,
+              name_en: text(category.name_en),
+              name_ar: text(category.name_ar),
+            }))
+            .filter(
+              (category, index, list) =>
+                (category.name_en || category.name_ar) &&
+                list.findIndex(other => other.id === category.id) === index,
+            );
+    const known = new Set((categories ?? DEFAULT_GALLERY_CATEGORIES).map(category => category.id));
     const photos: GalleryPhoto[] = dto.photos.map(photo => ({
       image: photo.image,
       caption_en: text(photo.caption_en),
       caption_ar: text(photo.caption_ar),
-      area: (photo.area as GalleryPhoto["area"]) || null,
+      area: photo.area && known.has(photo.area) ? photo.area : null,
       branch: (photo.branch as GalleryPhoto["branch"]) || null,
     }));
     const gallery = this.repository.merge(existing ?? this.repository.create(), {
       is_active: dto.is_active ?? true,
       content,
+      categories,
       photos,
     });
     const saved = await this.repository.save(gallery);
-    return { is_active: saved.is_active, content: saved.content ?? [], photos: saved.photos ?? [] };
+    return {
+      is_active: saved.is_active,
+      content: saved.content ?? [],
+      categories: saved.categories ?? DEFAULT_GALLERY_CATEGORIES,
+      photos: saved.photos ?? [],
+    };
   }
 }
