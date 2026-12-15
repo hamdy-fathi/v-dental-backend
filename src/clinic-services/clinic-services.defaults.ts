@@ -20,7 +20,12 @@ export const DEFAULT_CLINIC_SERVICES: DefaultClinicService[] = [
     image: "/images/services/dental-implants-all-on-4-new-cairo.webp",
     doctor_keywords: ["implant", "oral surgery"],
     case_keywords: ["implant", "all-on", "زراعة"],
-    blog_slugs: ["dental-implants-cairo", "all-on-4-dental-implants-cairo"],
+    blog_slugs: [
+      "dental-implants-cairo",
+      "all-on-4-dental-implants-cairo",
+      "all-on-4-vs-all-on-6",
+      "dental-implants-vs-bridges-dentures",
+    ],
     content: {
       en: {
         name: "Dental Implants & All-on-4",
@@ -423,7 +428,7 @@ export const DEFAULT_CLINIC_SERVICES: DefaultClinicService[] = [
     image: "/images/services/clear-aligners-orthodontics.webp",
     doctor_keywords: ["orthodont"],
     case_keywords: ["orthodont", "aligner", "braces", "تقويم"],
-    blog_slugs: [],
+    blog_slugs: ["braces-vs-clear-aligners-cairo"],
     content: {
       en: {
         name: "Orthodontics & Clear Aligners",
@@ -688,7 +693,7 @@ export const DEFAULT_CLINIC_SERVICES: DefaultClinicService[] = [
     image: "/images/services/root-canal-treatment-result.webp",
     doctor_keywords: ["endodont"],
     case_keywords: ["root canal", "endodont", "عصب"],
-    blog_slugs: [],
+    blog_slugs: ["root-canal-treatment-cairo"],
     content: {
       en: {
         name: "Root Canal Treatment",
@@ -948,7 +953,7 @@ export const DEFAULT_CLINIC_SERVICES: DefaultClinicService[] = [
     image: "/images/services/zirconia-emax-crowns-bridges.webp",
     doctor_keywords: ["prosthet", "restorative"],
     case_keywords: ["crown", "bridge", "تاج", "تيجان", "جسر"],
-    blog_slugs: [],
+    blog_slugs: ["dental-crowns-cairo", "tooth-coloured-fillings-inlays-crowns-cairo"],
     content: {
       en: {
         name: "Crowns & Bridges",
